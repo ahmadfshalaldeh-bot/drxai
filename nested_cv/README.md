@@ -1,6 +1,6 @@
 # Nested group-aware re-training study (Diagnostics revision, Round 1)
 
-This folder answers the reviewers' requests for model selection that is independent of the test data, external validation, comparison backbones, imbalance ablations and complete training records. Everything runs on **Kaggle Notebooks**, so the laptop can be switched off while training runs.
+This folder answers the reviewers' requests for model selection that is independent of the test data, external validation, comparison backbones, imbalance ablations and complete training records. It runs either on **Colab Pro+** (`00_colab_all.ipynb`, recommended: A100/H100, background execution for up to 24 h) or on **Kaggle Notebooks** (`01_`/`02_` notebooks, free T4 x2 with unattended 12 h sessions). In both cases the laptop can be switched off while training runs.
 
 ## Protocol
 
@@ -31,7 +31,15 @@ Every run uses the same five outer folds and the same protocol.
 
 Two runs execute in parallel on "GPU T4 x2". Each run saves its state after every epoch, so the 12-hour session limit only pauses it.
 
-## Steps
+## Steps on Colab Pro+ (recommended)
+
+1. Create a Kaggle API token (kaggle.com → Settings → API → Create New Token) and upload `kaggle.json` to `MyDrive/dr_nested/`.
+2. Open `00_colab_all.ipynb` in Colab and select an A100 GPU runtime.
+3. Run all with `SMOKE = True`, check the output, then set `SMOKE = False` and Run all again. The browser and the laptop can then be closed.
+4. If the 24-hour limit ends the session, Run all again; runs resume from Google Drive.
+5. Upload `MyDrive/dr_nested/results_for_analysis.zip` to Claude.
+
+## Steps on Kaggle
 
 1. **Notebook `01_kaggle_preprocess.ipynb`** (CPU, no GPU quota).
    - Attach the Kaggle 2015 training images and the `aptos2019-blindness-detection` competition.

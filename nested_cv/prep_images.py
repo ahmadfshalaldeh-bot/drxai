@@ -31,8 +31,8 @@ def index_files(root, wanted, skip_dirs=()):
     If a stem occurs more than once (several attached copies), prefer the largest file."""
     found = {}
     for dp, dn, fn in os.walk(root):
-        parts = [p.lower() for p in dp.split(os.sep)]
-        if any(re.search(r"\b%s\b" % s, p) for s in skip_dirs for p in parts):
+        tokens = set(t for p in dp.lower().split(os.sep) for t in re.split(r"[^a-z0-9]+", p) if t)
+        if tokens & set(skip_dirs):
             continue
         for f in fn:
             stem, ext = os.path.splitext(f)
@@ -121,7 +121,7 @@ def main():
     else:
         ap_df = pd.read_csv(lab)
         ap_df["id_code"] = ap_df.id_code.astype(str)
-        afound = index_files(a.inputs, set(ap_df.id_code), skip_dirs=("test", "test_images"))
+        afound = index_files(a.inputs, set(ap_df.id_code), skip_dirs=("test",))
         print(f"APTOS: {len(afound)} of {len(ap_df)} images found (labels: {lab})", flush=True)
         asel = [i for i in ap_df.id_code if i in afound]
         if a.limit:
