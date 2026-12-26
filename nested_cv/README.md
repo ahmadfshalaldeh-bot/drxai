@@ -1,0 +1,58 @@
+# Nested group-aware re-training study (Diagnostics revision, Round 1)
+
+This folder answers the reviewers' requests for model selection that is independent of the test data, external validation, comparison backbones, imbalance ablations and complete training records. Everything runs on **Kaggle Notebooks**, so the laptop can be switched off while training runs.
+
+## Protocol
+
+- **Outer folds.** The five group-disjoint outer folds are those in `fold_assignments.csv`: 35,126 images in 17,563 filename-derived groups, seed 2026.
+- **Splits for outer fold k.**
+  - Test: fold k. It is never seen before final prediction.
+  - Inner validation: fold (k + 1) mod 5. This fold alone drives ReduceLROnPlateau, early stopping and checkpoint selection (macro-F1). It is also the only data used later to fit calibration maps and referral thresholds.
+  - Weight fitting: the remaining three folds.
+- **Training recipe.** This is the archived recipe:
+  - Ben-Graham preprocessing at 512 × 512.
+  - ImageNet mean and standard deviation normalisation for training and evaluation.
+  - Albumentations augmentation (training only).
+  - AdamW (learning rate 1e-4, weight decay 1e-4).
+  - Focal loss (α = 1, γ = 2) with an inverse-frequency WeightedRandomSampler.
+  - Mixed-precision training and float32 inference.
+  - Maximum 20 epochs, early-stopping patience 4.
+- **External test set.** The APTOS 2019 training set, with 3,662 images on the same 0–4 ICDR scale. It is predicted by every outer-fold model.
+
+## Run plan
+
+Every run uses the same five outer folds and the same protocol.
+
+| Priority | Runs | Purpose |
+|---|---|---|
+| 1 | EfficientNet-B4, focal + sampler, outer folds 0–4 | primary model |
+| 2 | ResNet-50 and DenseNet-121, focal + sampler, folds 0–4 | comparison backbones |
+| 3 | EfficientNet-B4: CE without sampler; focal without sampler; CE with sampler; folds 0–4 | imbalance ablations |
+
+Two runs execute in parallel on "GPU T4 x2". Each run saves its state after every epoch, so the 12-hour session limit only pauses it.
+
+## Steps
+
+1. **Notebook `01_kaggle_preprocess.ipynb`** (CPU, no GPU quota).
+   - Attach the Kaggle 2015 training images and the `aptos2019-blindness-detection` competition.
+   - Click Save & Run All.
+2. **Notebook `02_kaggle_train.ipynb`** (GPU T4 x2, Internet on).
+   - Attach the Step 1 output.
+   - Run once with `SMOKE = True` (about 20 minutes) to check the setup. Then set `SMOKE = False` and Save & Run All.
+3. **Next sessions.** When a session ends, start the next one with the previous output attached, using Copy & Edit if Kaggle will not attach a notebook to itself. Repeat until `runs/STATUS.csv` shows every run as done.
+4. **Hand-off.** Download `results_for_analysis.zip` from the Output tab and upload it to Claude. It contains predictions, epoch-wise histories and run metadata, but no model weights.
+
+## What each run writes
+
+Each run writes these files to `runs/<backbone>__<loss>__sampler-<on|off>__outer<k>/`:
+
+- `history.csv`: per epoch, training loss, inner-validation NLL, accuracy, balanced accuracy, macro-F1, QWK, learning rate, time and peak GPU memory.
+- `pred_inner_val.csv`, `pred_outer_test.csv` and `pred_external_aptos.csv`: five-class probabilities.
+- `run_meta.json`: every setting, the selected epoch, run time, software versions, GPU and the SHA-256 of the checkpoint.
+- `best_model.pt`: the checkpoint. It stays in the Kaggle output and is not included in the analysis zip.
+
+## Notes for the Methods section
+
+- **Source images.** If a 1024-pixel resized mirror of the Kaggle 2015 training set is used instead of the full-resolution originals, the Methods must say so. The crop and 512-pixel resize are then applied to the mirror images.
+- **Training set size.** The protocol trains each model on three folds (about 60% of images) instead of four.
+- **Training-data constraint.** No image from the outer test fold or the external set is used for training, early stopping, checkpoint choice, calibration or thresholds.
