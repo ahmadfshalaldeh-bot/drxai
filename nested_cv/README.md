@@ -64,3 +64,17 @@ Each run writes these files to `runs/<backbone>__<loss>__sampler-<on|off>__outer
 - **Source images.** If a 1024-pixel resized mirror of the Kaggle 2015 training set is used instead of the full-resolution originals, the Methods must say so. The crop and 512-pixel resize are then applied to the mirror images.
 - **Training set size.** The protocol trains each model on three folds (about 60% of images) instead of four.
 - **Training-data constraint.** No image from the outer test fold or the external set is used for training, early stopping, checkpoint choice, calibration or thresholds.
+
+## Analysis after training
+
+```
+unzip results_for_analysis.zip -d res
+python analyze_nested.py --runs res/runs --out results_nested --B 1000 --seed 2026
+python make_figures_nested.py --res results_nested
+```
+
+`analyze_nested.py` pools the outer-test predictions and reports group-bootstrap 95% intervals (filename-derived groups).
+Ordinal isotonic calibration and referral thresholds are fitted on each outer fold's inner-validation predictions only,
+then applied to that fold's outer-test images and to APTOS 2019. It also writes per-class, endpoint (image and
+either-eye group level), prevalence-adjusted, decision-curve, model-comparison (paired bootstrap on common folds),
+external-validation and training-record tables. Ablations are reported for the folds that finished.
