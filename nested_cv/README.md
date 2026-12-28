@@ -78,3 +78,17 @@ Ordinal isotonic calibration and referral thresholds are fitted on each outer fo
 then applied to that fold's outer-test images and to APTOS 2019. It also writes per-class, endpoint (image and
 either-eye group level), prevalence-adjusted, decision-curve, model-comparison (paired bootstrap on common folds),
 external-validation and training-record tables. Ablations are reported for the folds that finished.
+
+## Analyses reported in the revised manuscript
+
+```
+# pre-specified model (EfficientNet-B4, focal loss + sampler) with all comparisons and APTOS
+python analyze_nested.py --runs res/runs --out results_fs --B 1000 --seed 2026
+# full analysis of the post hoc model (EfficientNet-B4, cross-entropy, no sampler)
+python analyze_nested.py --runs res/runs --out results_ce --B 1000 --seed 2026 --primary efficientnet_b4,ce,off --skip_comparison
+# paired differences between the two models, QC sensitivity analysis and paper figures
+python paired_two_models.py res/runs results_fs/paired_ce_minus_fs.csv
+python qc_sensitivity.py res/runs results_fs/qc_sensitivity.csv
+python make_paper_figures.py --a results_fs --b results_ce --out figures
+```
+(`paired_two_models.py` and `qc_sensitivity.py` expect `fold_assignments.csv` next to them.)

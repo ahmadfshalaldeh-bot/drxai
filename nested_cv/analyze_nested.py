@@ -219,7 +219,11 @@ def main():
     ap.add_argument("--legacy_oof", default="")
     ap.add_argument("--B", type=int, default=1000)
     ap.add_argument("--seed", type=int, default=2026)
+    ap.add_argument("--primary", default="efficientnet_b4,focal,on", help="backbone,loss,sampler of the model given the full analysis")
+    ap.add_argument("--skip_comparison", action="store_true", help="skip the model-comparison and external tables of the other models")
     a = ap.parse_args()
+    global MAIN
+    MAIN = tuple(a.primary.split(","))
     os.makedirs(a.out, exist_ok=True)
     folds = pd.read_csv(a.folds)
     runs = load_runs(a.runs)
@@ -344,7 +348,7 @@ def main():
     # ----------------------------------------------------------------- model comparison (common folds, paired)
     comp_rows, pair_rows = [], []
     keym = ("balanced_accuracy", "macro_f1", "qwk", "macro_auc_ovr", "log_loss", "ece15", "mae")
-    for cfg in runs:
+    for cfg in ([MAIN] if a.skip_comparison else runs):
         common = sorted(set(inv[cfg]) & set(ks))
         if not common:
             continue
@@ -367,7 +371,7 @@ def main():
 
     # ----------------------------------------------------------------- external validation: APTOS 2019
     ext_rows = []
-    for cfg in runs:
+    for cfg in ([MAIN] if a.skip_comparison else runs):
         kk_ = [k for k in inv[cfg] if "external_aptos" in runs[cfg][k]]
         if not kk_:
             continue
