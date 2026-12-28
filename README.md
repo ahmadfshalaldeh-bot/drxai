@@ -1,3 +1,20 @@
+# Group-Aware Ordinal Evaluation of Deep Networks for Five-Class Diabetic Retinopathy Grading and Referral
+
+## Revised study (Round 1 revision for *Diagnostics*, December 2026): start here
+
+The revised manuscript (diagnostics-4732897) is based on a **new study** whose code is in [`nested_cv/`](nested_cv/):
+
+- nested group-aware five-fold cross-validation of 35,126 EyePACS images (17,563 filename-derived left/right groups); the inner validation fold controls early stopping, checkpoint selection, calibration and referral thresholds, and the outer test fold is used only for evaluation;
+- 30 training runs: EfficientNet-B4 (focal loss + class-balanced sampler, pre-specified), ResNet-50, DenseNet-121 and three EfficientNet-B4 loss/sampler ablations;
+- external testing on APTOS 2019 (3662 images) without retraining;
+- complete per-epoch training records, run metadata and per-image predictions (Supplementary File S1).
+
+See [`nested_cv/README.md`](nested_cv/README.md) for the Colab procedure, the training code and the exact analysis commands that produce every table and figure of the revised manuscript.
+
+Everything below this line documents the **archive of the first submission** (fold-assigned predictions, 7 November 2026). It is kept for transparency and is superseded by `nested_cv/` for the revised manuscript.
+
+---
+
 # Ordinal Evaluation and Group-Aware Calibration of EfficientNet-B4 for Five-Class Diabetic Retinopathy Grading
 
 **Supplementary File S1: prediction-level reproducibility archive (revision of 7 November 2026)**
